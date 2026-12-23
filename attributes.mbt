@@ -2,7 +2,15 @@
 /// Only symbols can be shared in the data-only profile. The table is
 /// document-wide, including ALTREP descriptors and workspace bindings.
 fn Reader::symbol(self : Reader, depth : Int32) -> String raise RError {
-  let code = self.node(depth)
+  self.symbol_body(self.node(depth), depth)
+}
+
+///|
+fn Reader::symbol_body(
+  self : Reader,
+  code : Int32,
+  depth : Int32,
+) -> String raise RError {
   if (code & 255) == 255 {
     let packed = code.reinterpret_as_uint() >> 8
     let index = if packed == 0 {

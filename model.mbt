@@ -20,6 +20,9 @@ fn real_bits(bits : UInt64) -> Real {
 #derive(Debug, Eq)
 pub(all) enum Data {
   Null
+  Symbol(String)
+  Environment(EnvMarker)
+  Call(Value, Array[(String?, Value)])
   Logicals(Array[Bool?])
   Integers(Array[Int32?])
   Doubles(Array[Real])
@@ -61,7 +64,8 @@ pub fn Value::attr(self : Value, key : String) -> Value? {
 ///|
 pub fn Value::length(self : Value) -> Int32 {
   match self.data {
-    Null => 0
+    Null | Symbol(_) | Environment(_) => 0
+    Call(_, args) => args.length() + 1
     Logicals(a) => a.length()
     Integers(a) => a.length()
     Doubles(a) => a.length()

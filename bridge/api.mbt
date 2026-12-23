@@ -2,6 +2,9 @@
 fn summary(v : @moonrds.Value) -> Json {
   let kind = match v.data {
     Null => "NULL"
+    Symbol(_) => "symbol"
+    Environment(_) => "environment marker"
+    Call(_, _) => "language"
     Logicals(_) => "logical"
     Integers(_) => "integer"
     Doubles(_) => "double"

@@ -77,6 +77,50 @@ fn Writer::item(self : Writer, v : Value, depth : Int32) -> Unit raise RError {
       b.write_int_be(254)
       return
     }
+    Symbol(name) => {
+      guard !v.object && v.attrs.is_empty() else {
+        raise Invalid("symbol attributes")
+      }
+      self.symbol(name)
+      return
+    }
+    Environment(marker) => {
+      guard !v.object && v.attrs.is_empty() else {
+        raise Invalid("environment attributes")
+      }
+      b.write_int_be(
+        match marker {
+          Global => 253
+          Base => 241
+          Empty => 242
+          BaseNamespace => 250
+        },
+      )
+      return
+    }
+    Call(head, args) => {
+      b.write_int_be(
+        6 +
+        (if v.object { 256 } else { 0 }) +
+        (if v.attrs.is_empty() { 0 } else { 512 }),
+      )
+      if !v.attrs.is_empty() {
+        self.bindings(v.attrs, depth + 1)
+      }
+      self.item(head, depth + 1)
+      for (label, arg) in args {
+        match label {
+          Some(s) => {
+            b.write_int_be(1026)
+            self.symbol(s)
+          }
+          None => b.write_int_be(2)
+        }
+        self.item(arg, depth + 1)
+      }
+      b.write_int_be(254)
+      return
+    }
     Logicals(_) => 10
     Integers(_) => 13
     Doubles(_) => 14
@@ -92,7 +136,7 @@ fn Writer::item(self : Writer, v : Value, depth : Int32) -> Unit raise RError {
   )
   b.write_int_be(v.length())
   match v.data {
-    Null => ()
+    Null | Symbol(_) | Environment(_) | Call(_, _) => ()
     Logicals(a) =>
       for x in a {
         b.write_int_be(

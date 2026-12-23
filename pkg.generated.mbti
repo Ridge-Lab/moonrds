@@ -45,6 +45,9 @@ pub suberror RError {
 #derive(Eq, @debug.Debug)
 pub(all) enum Data {
   Null
+  Symbol(String)
+  Environment(EnvMarker)
+  Call(Value, Array[(String?, Value)])
   Logicals(Array[Bool?])
   Integers(Array[Int32?])
   Doubles(Array[Real])
@@ -52,6 +55,14 @@ pub(all) enum Data {
   Strings(Array[String?])
   Raw(Bytes)
   List(Array[Value])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EnvMarker {
+  Global
+  Base
+  Empty
+  BaseNamespace
 }
 
 #derive(Eq, @debug.Debug)

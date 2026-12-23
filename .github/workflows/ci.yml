@@ -1,0 +1,37 @@
+name: MoonRDS
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [js, wasm, wasm-gc, native]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: hustcer/setup-moonbit@v1.26
+        with:
+          version: "1.0.0-rc1+3c0520448"
+          core-version: "1.0.0-rc1+3c0520448"
+      - run: moon version --all
+      - run: moon check --target ${{ matrix.target }} --deny-warn
+      - run: moon build --target ${{ matrix.target }} --deny-warn
+      - run: moon test --target ${{ matrix.target }} --deny-warn
+      - run: moon run cmd/demo --target ${{ matrix.target }}
+      - if: matrix.target == 'js'
+        run: |
+          moon fmt --check
+          moon info
+          git diff --exit-code -- '*.mbti'
+      - uses: r-lib/actions/setup-r@v2
+        if: matrix.target == 'js'
+        with:
+          r-version: 'release'
+      - if: matrix.target == 'js'
+        run: node tests/interop.mjs

@@ -78,6 +78,24 @@ fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
   if flags == 254 {
     return value(Null)
   }
+  if flags == 1 || kind == 255 {
+    return value(Symbol(self.symbol_body(flags, depth)))
+  }
+  if flags == 242 {
+    return value(Environment(Empty))
+  }
+  if flags == 241 {
+    return value(Environment(Base))
+  }
+  if flags == 253 {
+    return value(Environment(Global))
+  }
+  if flags == 250 {
+    return value(Environment(BaseNamespace))
+  }
+  if kind == 6 {
+    return self.call_body(flags, depth + 1)
+  }
   if kind == 238 {
     return self.altrep(depth + 1, flags)
   }
