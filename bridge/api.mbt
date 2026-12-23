@@ -1,0 +1,155 @@
+///|
+fn summary(v : @moonrds.Value) -> Json {
+  let kind = match v.data {
+    Null => "NULL"
+    Logicals(_) => "logical"
+    Integers(_) => "integer"
+    Doubles(_) => "double"
+    Complex(_) => "complex"
+    Strings(_) => "character"
+    Raw(_) => "raw"
+    List(_) => "list"
+  }
+  let cls = match v.attr("class") {
+    Some({ data: Strings(xs), .. }) => xs
+    _ => []
+  }
+  {
+    "storage": @json.to_json(kind),
+    "length": @json.to_json(v.length()),
+    "class": @json.to_json(
+      cls.map(fn(x) {
+        match x {
+          Some(s) => Json::string(s)
+          None => Json::null()
+        }
+      }),
+    ),
+  }
+}
+
+///|
+fn apply(
+  input : Bytes,
+  op : String,
+  args : String,
+  version : Int32,
+  compressed : Bool,
+) -> Bytes raise {
+  let h = @moonrds.header(input)
+  if h.workspace {
+    let entries = @moonrds.load(input)
+    match op {
+      "rewrite" => @moonrds.save(entries, version~, gzip=compressed)
+      "extract" => {
+        let matches = entries.filter(fn(p) { p.0 == args })
+        guard matches.length() == 1 else { fail("expected a unique binding") }
+        @moonrds.write(matches[0].1, version~, gzip=compressed)
+      }
+      "inspect" => {
+        let fields : Array[Json] = entries.map(fn(p) {
+          { "name": @json.to_json(p.0), "value": summary(p.1) }
+        })
+        let out : Json = {
+          "workspace": true,
+          "version": @json.to_json(h.version),
+          "objects": @json.to_json(fields),
+        }
+        @utf8.encode(out.stringify()[:])
+      }
+      _ => fail("expected inspect, rewrite or extract for RData")
+    }
+  } else {
+    let v = @moonrds.read(input)
+    match op {
+      "rewrite" => @moonrds.write(v, version~, gzip=compressed)
+      "select" => {
+        let names : Array[String] = @json.from_json(@json.parse(args[:]))
+        @moonrds.write(v.as_frame().select(names), version~, gzip=compressed)
+      }
+      "inspect" => {
+        let mut cols : Array[Json] = []
+        let mut rows : Int32? = None
+        if v.inherits("data.frame") {
+          let f = v.as_frame()
+          rows = Some(f.rows)
+          cols = [
+            for i, col in f.columns => {
+              let item : Json = {
+                "name": @json.to_json(f.names[i]),
+                "value": summary(col),
+              }
+              item
+            }
+          ]
+        }
+        let out : Json = {
+          "workspace": false,
+          "version": @json.to_json(h.version),
+          "gzip": @json.to_json(h.compressed),
+          "object": summary(v),
+          "rows": match rows {
+            Some(n) => Json::number(n.to_double())
+            None => Json::null()
+          },
+          "columns": @json.to_json(cols),
+        }
+        @utf8.encode(out.stringify()[:])
+      }
+      _ => fail("expected inspect, rewrite or select for RDS")
+    }
+  }
+}
+
+///|
+/// Bytes are passed as Uint8Array. A zero status byte precedes success;
+/// errors have status 1 and a UTF-8 diagnostic, never a partial document.
+#export_name("process_r")
+pub fn process_r(
+  input : Bytes,
+  op : String,
+  args : String,
+  version : Int32,
+  compressed : Bool,
+) -> Bytes {
+  let b = @buffer.Buffer()
+  let out = apply(input, op, args, version, compressed) catch {
+    e => {
+      b.write_byte(1)
+      b.write_string_utf8(@debug.to_string(e)[:])
+      return b.to_bytes()
+    }
+  }
+  b.write_byte(0)
+  b.write_bytesview(out[:])
+  b.to_bytes()
+}
+
+///|
+/// Data built entirely in MoonBit for use in an independent R session.
+#export_name("example")
+pub fn example() -> Bytes {
+  fn make_sample() -> Bytes raise {
+    let frame = @moonrds.data_frame([
+      ("id", @moonrds.value(Integers([Some(7), None, Some(9)]))),
+      (
+        "site",
+        @moonrds.factor(
+          [Some(2), None, Some(1)],
+          [Some("北"), Some("南")],
+          ordered=true,
+        ),
+      ),
+      ("day", @moonrds.dates([Number(-1.0), Missing, Number(2.0)])),
+      ("time", @moonrds.timestamps([Number(0.125), Missing, Number(100.0)])),
+      (
+        "reading",
+        @moonrds.value(Doubles([Number(1.25), Missing, Number(0.0 / 0.0)])),
+      ),
+    ])
+    @moonrds.write(frame)
+  }
+  make_sample() catch {
+    _ => b""
+  }
+}

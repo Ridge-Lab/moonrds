@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Ridge-Lab/moonrds/bridge"
+
+// Values
+pub fn example() -> Bytes
+
+pub fn process_r(Bytes, String, String, Int32, Bool) -> Bytes
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

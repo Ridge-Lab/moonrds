@@ -1,0 +1,6 @@
+import {
+  "Ridge-Lab/moonrds",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")
