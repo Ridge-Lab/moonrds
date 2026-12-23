@@ -124,6 +124,16 @@ pub(all) struct Limits {
 }
 
 #derive(Eq, @debug.Debug)
+pub struct Profile {
+  missing : Int32
+  nan : Int32
+  infinite : Int32
+  minimum : Double?
+  maximum : Double?
+  samples : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Real {
   Missing
   Number(Double)
@@ -141,6 +151,7 @@ pub fn Value::attr(Self, String) -> Self?
 pub fn Value::inherits(Self, String) -> Bool
 pub fn Value::length(Self) -> Int32
 pub fn Value::offset(Self, Array[Int32]) -> Int32 raise RError
+pub fn Value::profile(Self, preview? : Int32) -> Profile raise RError
 pub fn Value::row_major(Self) -> Data raise RError
 pub fn Value::shape(Self) -> Array[Int32] raise RError
 

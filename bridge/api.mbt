@@ -32,6 +32,27 @@ fn summary(v : @moonrds.Value) -> Json {
 }
 
 ///|
+fn details(col : @moonrds.Value) -> Json raise {
+  let stats = col.profile()
+  let lo = match stats.minimum {
+    Some(x) => Json::number(x)
+    None => Json::null()
+  }
+  let hi = match stats.maximum {
+    Some(x) => Json::number(x)
+    None => Json::null()
+  }
+  {
+    "na": @json.to_json(stats.missing),
+    "nan": @json.to_json(stats.nan),
+    "infinite": @json.to_json(stats.infinite),
+    "min": lo,
+    "max": hi,
+    "samples": @json.to_json(stats.samples),
+  }
+}
+
+///|
 fn apply(
   input : Bytes,
   op : String,
@@ -62,6 +83,7 @@ fn apply(
         })
         let out : Json = {
           "workspace": true,
+          "gzip": @json.to_json(h.compressed),
           "version": @json.to_json(h.version),
           "objects": @json.to_json(fields),
         }
@@ -88,6 +110,7 @@ fn apply(
               let item : Json = {
                 "name": @json.to_json(f.names[i]),
                 "value": summary(col),
+                "profile": details(col),
               }
               item
             }
@@ -98,6 +121,7 @@ fn apply(
           "version": @json.to_json(h.version),
           "gzip": @json.to_json(h.compressed),
           "object": summary(v),
+          "profile": details(v),
           "rows": match rows {
             Some(n) => Json::number(n.to_double())
             None => Json::null()

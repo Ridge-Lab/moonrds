@@ -17,6 +17,10 @@ export async function exchange(files, read, write) {
   const input = await read("iris3.rds");
   const info = JSON.parse(new TextDecoder().decode(transform("iris", input, "inspect")));
   assert.equal(info.rows, 150);
+  const aq = JSON.parse(new TextDecoder().decode(transform("airquality", await read("airquality3.rds"), "inspect")));
+  assert.equal(aq.columns[0].profile.na, 37);
+  assert.equal(aq.columns[1].profile.na, 7);
+  assert.deepEqual(info.columns[4].profile.samples, Array(4).fill("setosa"));
   assert.equal(info.columns.length, 5);
   assert.deepEqual(info.columns[4].value.class, ["factor"]);
   await write("projection.rds", transform("iris", input, "select", '["Species","Sepal.Width"]'));
