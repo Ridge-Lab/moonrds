@@ -10,6 +10,8 @@ pub fn header(Bytes, max? : Limits) -> Header raise RError
 
 pub fn limits() -> Limits
 
+pub fn load(Bytes, max? : Limits) -> Array[(String, Value)] raise RError
+
 pub fn read(Bytes, max? : Limits) -> Value raise RError
 
 pub fn value(Data, attrs? : Array[(String, Value)], object? : Bool) -> Value

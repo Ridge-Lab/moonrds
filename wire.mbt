@@ -41,6 +41,7 @@ priv struct Reader {
   mut encoding : String
   mut elements : Int32
   mut nodes : Int32
+  refs : Array[String]
   depth : Int32
 }
 
@@ -87,6 +88,7 @@ fn Reader::begin(input : Bytes, max : Limits) -> (Reader, Header) raise RError {
     depth: max.depth,
     elements: max.elements,
     nodes: max.nodes,
+    refs: [],
     encoding: "",
   }
   let workspace = data.length() > 0 && data[0] == b'R'

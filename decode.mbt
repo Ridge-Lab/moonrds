@@ -119,8 +119,8 @@ fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
     19 => List([ for _ in 0..<n => self.item(depth + 1) ])
     _ => Raw(self.take(n).to_owned())
   }
-  guard (flags & 512) == 0 else { raise Unsupported(self.pos, "attributes") }
-  value(data, object=(flags & 256) != 0)
+  let attrs = if (flags & 512) != 0 { self.bindings(depth + 1) } else { [] }
+  value(data, attrs~, object=(flags & 256) != 0)
 }
 
 ///|
