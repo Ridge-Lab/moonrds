@@ -39,6 +39,9 @@ priv struct Reader {
   data : Bytes
   mut pos : Int32
   mut encoding : String
+  mut elements : Int32
+  mut nodes : Int32
+  depth : Int32
 }
 
 ///|
@@ -78,7 +81,14 @@ fn Reader::begin(input : Bytes, max : Limits) -> (Reader, Header) raise RError {
   } else {
     input
   }
-  let r : Reader = { data, pos: 0, encoding: "", }
+  let r : Reader = {
+    data,
+    pos: 0,
+    depth: max.depth,
+    elements: max.elements,
+    nodes: max.nodes,
+    encoding: "",
+  }
   let workspace = data.length() > 0 && data[0] == b'R'
   let outer = if workspace {
     match r.take(5).to_owned() {

@@ -10,6 +10,10 @@ pub fn header(Bytes, max? : Limits) -> Header raise RError
 
 pub fn limits() -> Limits
 
+pub fn read(Bytes, max? : Limits) -> Value raise RError
+
+pub fn value(Data, attrs? : Array[(String, Value)], object? : Bool) -> Value
+
 // Errors
 #derive(@debug.Debug)
 pub suberror RError {
@@ -20,6 +24,18 @@ pub suberror RError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Data {
+  Null
+  Logicals(Array[Bool?])
+  Integers(Array[Int32?])
+  Doubles(Array[Real])
+  Complex(Array[(Real, Real)])
+  Strings(Array[String?])
+  Raw(Bytes)
+  List(Array[Value])
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Header {
   workspace : Bool
@@ -37,6 +53,21 @@ pub(all) struct Limits {
   depth : Int32
   nodes : Int32
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Real {
+  Missing
+  Number(Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Value {
+  data : Data
+  attrs : Array[(String, Value)]
+  object : Bool
+}
+pub fn Value::attr(Self, String) -> Self?
+pub fn Value::length(Self) -> Int32
 
 // Type aliases
 

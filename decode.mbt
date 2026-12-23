@@ -1,0 +1,134 @@
+///|
+fn Reader::node(self : Reader, depth : Int32) -> Int32 raise RError {
+  if depth > self.depth {
+    raise Limit(self.pos, "nesting depth")
+  }
+  if self.nodes <= 0 {
+    raise Limit(self.pos, "object count")
+  }
+  self.nodes -= 1
+  self.word()
+}
+
+///|
+fn Reader::count(self : Reader, n : Int32, width : Int32) -> Int32 raise RError {
+  guard n >= 0 else {
+    raise Unsupported(self.pos - 4, "long vector or negative length")
+  }
+  guard n <= self.elements else { raise Limit(self.pos, "element count") }
+  guard n <= (self.data.length() - self.pos) / width else {
+    raise BadData(self.pos, "impossible vector length")
+  }
+  self.elements -= n
+  n
+}
+
+///|
+fn Reader::real(self : Reader) -> Real raise RError {
+  let hi = self.word().reinterpret_as_uint().to_uint64()
+  let lo = self.word().reinterpret_as_uint().to_uint64()
+  real_bits((hi << 32) | lo)
+}
+
+///|
+fn Reader::text(self : Reader, depth : Int32) -> String? raise RError {
+  let flags = self.node(depth)
+  guard (flags & 255) == 9 else {
+    raise BadData(self.pos - 4, "expected CHARSXP")
+  }
+  let n = self.word()
+  if n == -1 {
+    return None
+  }
+  let raw = self.take(n)
+  let gp = flags >> 12
+  if (gp & 2) != 0 {
+    raise Unsupported(self.pos - n, "byte-encoded string")
+  }
+  let latin = (gp & 4) != 0 ||
+    (
+      (gp & 72) == 0 &&
+      (self.encoding == "latin1" || self.encoding == "ISO-8859-1")
+    )
+  for c in raw {
+    if c == 0 {
+      raise BadData(self.pos - n, "embedded NUL")
+    }
+    if c >= 128 && (gp & 64) != 0 {
+      raise BadData(self.pos - n, "non-ASCII in ASCII string")
+    }
+  }
+  if latin {
+    let s = StringBuilder()
+    for c in raw {
+      s.write_char(c.to_char())
+    }
+    return Some(s.to_string())
+  }
+  let s = @utf8.decode(raw, ignore_bom=false) catch {
+    _ => raise BadData(self.pos - n, "invalid UTF-8 string")
+  }
+  Some(s)
+}
+
+///|
+fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
+  let flags = self.node(depth)
+  let kind = flags & 255
+  if flags == 254 {
+    return value(Null)
+  }
+  let width = match kind {
+    10 | 13 | 16 | 19 => 4
+    14 => 8
+    15 => 16
+    24 => 1
+    _ => raise Unsupported(self.pos - 4, "R type \{kind}")
+  }
+  let n = self.count(self.word(), width)
+  let data : Data = match kind {
+    10 =>
+      Logicals(
+        [
+          for _ in 0..<n => {
+            match self.word() {
+              -2147483648 => None
+              0 => Some(false)
+              1 => Some(true)
+              _ => raise BadData(self.pos - 4, "invalid logical")
+            }
+          }
+        ],
+      )
+    13 =>
+      Integers(
+        [
+          for _ in 0..<n => {
+            let x = self.word()
+            if x == -2147483648 {
+              None
+            } else {
+              Some(x)
+            }
+          }
+        ],
+      )
+    14 => Doubles([ for _ in 0..<n => self.real() ])
+    15 => Complex([ for _ in 0..<n => (self.real(), self.real()) ])
+    16 => Strings([ for _ in 0..<n => self.text(depth + 1) ])
+    19 => List([ for _ in 0..<n => self.item(depth + 1) ])
+    _ => Raw(self.take(n).to_owned())
+  }
+  guard (flags & 512) == 0 else { raise Unsupported(self.pos, "attributes") }
+  value(data, object=(flags & 256) != 0)
+}
+
+///|
+/// Read one data object and reject additional trailing payloads.
+pub fn read(input : Bytes, max~ : Limits = limits()) -> Value raise RError {
+  let (r, h) = Reader::begin(input, max)
+  guard !h.workspace else { raise Invalid("expected one RDS object") }
+  let v = r.item(0)
+  guard r.pos == r.data.length() else { raise BadData(r.pos, "trailing bytes") }
+  v
+}
