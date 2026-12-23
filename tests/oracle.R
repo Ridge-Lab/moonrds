@@ -57,6 +57,8 @@ verify <- function() {
   }
   projected <- readRDS("projection.rds")
   stopifnot(identical(projected,objects$iris[c("Species","Sepal.Width")]),
+            identical(readRDS("row-id.rds"), objects$mtcars[c("mpg","hp")]),
+            identical(readRDS("time.rds"), objects$times[c("ts","cat")]),
             identical(readRDS("extracted.rds"),objects$mtcars))
   made <- readRDS("made.rds")
   stopifnot(is.data.frame(made), nrow(made)==3L, ncol(made)==5L,

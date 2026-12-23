@@ -107,7 +107,19 @@ fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
     _ => raise Unsupported(self.pos - 4, "R type \{kind}")
   }
   let n = self.count(self.word(), width)
-  let data : Data = match kind {
+  let data = self.body(kind, n, depth)
+  let attrs = if (flags & 512) != 0 { self.bindings(depth + 1) } else { [] }
+  value(data, attrs~, object=(flags & 256) != 0)
+}
+
+///|
+fn Reader::body(
+  self : Reader,
+  kind : Int32,
+  n : Int32,
+  depth : Int32,
+) -> Data raise RError {
+  match kind {
     10 =>
       Logicals(
         [
@@ -140,8 +152,6 @@ fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
     19 => List([ for _ in 0..<n => self.item(depth + 1) ])
     _ => Raw(self.take(n).to_owned())
   }
-  let attrs = if (flags & 512) != 0 { self.bindings(depth + 1) } else { [] }
-  value(data, attrs~, object=(flags & 256) != 0)
 }
 
 ///|

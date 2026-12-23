@@ -20,6 +20,8 @@ export async function exchange(files, read, write) {
   assert.equal(info.columns.length, 5);
   assert.deepEqual(info.columns[4].value.class, ["factor"]);
   await write("projection.rds", transform("iris", input, "select", '["Species","Sepal.Width"]'));
+  await write("row-id.rds", transform("mtcars", await read("mtcars2.rds"), "select", '["mpg","hp"]'));
+  await write("time.rds", transform("times", await read("times3.rds"), "select", '["ts","cat"]'));
   await write("extracted.rds", transform("bundle", await read("bundle3.rda"), "extract", "b"));
   await write("made.rds", example());
   assert.equal(process_r(await read("unsupported.rds"), "rewrite", "", 3, true)[0], 1);

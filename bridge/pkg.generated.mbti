@@ -2,6 +2,8 @@
 package "Ridge-Lab/moonrds/bridge"
 
 // Values
+pub fn benchmark_data() -> Bytes
+
 pub fn example() -> Bytes
 
 pub fn process_r(Bytes, String, String, Int32, Bool) -> Bytes

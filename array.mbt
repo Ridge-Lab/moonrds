@@ -47,7 +47,7 @@ pub fn Value::offset(
 
 ///|
 pub fn array(data : Data, dims : Array[Int32]) -> Value raise RError {
-  guard !(data is Null) else { raise Invalid("cannot reshape NULL") }
+  guard data.is_vector() else { raise Invalid("expected vector storage") }
   let out = value(data, attrs=[
     ("dim", value(Integers(dims.map(fn(n) { Some(n) })))),
   ])
@@ -59,7 +59,7 @@ pub fn array(data : Data, dims : Array[Int32]) -> Value raise RError {
 fn Data::gather(self : Data, positions : Array[Int32]) -> Data raise RError {
   match self {
     Null | Symbol(_) | Environment(_) | Call(_, _) =>
-      raise Invalid("cannot index NULL")
+      raise Invalid("cannot index non-vector data")
     Doubles(xs) => Doubles(positions.map(fn(i) { xs[i] }))
     Integers(xs) => Integers(positions.map(fn(i) { xs[i] }))
     Logicals(xs) => Logicals(positions.map(fn(i) { xs[i] }))

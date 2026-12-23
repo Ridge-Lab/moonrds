@@ -12,9 +12,13 @@ pub fn data_frame(Array[(String, Value)], row_names? : Value) -> Value raise REr
 
 pub fn dates(Array[Real]) -> Value
 
+pub fn decode(Bytes, max? : Limits) -> (Header, Document) raise RError
+
 pub fn factor(Array[Int32?], Array[String?], ordered? : Bool) -> Value raise RError
 
 pub fn header(Bytes, max? : Limits) -> Header raise RError
+
+pub fn index_frame(Bytes, max? : Limits) -> FrameIndex raise RError
 
 pub fn limits() -> Limits
 
@@ -58,6 +62,12 @@ pub(all) enum Data {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum Document {
+  Single(Value)
+  Workspace(Array[(String, Value)])
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum EnvMarker {
   Global
   Base
@@ -85,6 +95,15 @@ pub fn Frame::column(Self, String) -> Value raise RError
 pub fn Frame::index(Self, String) -> Int32 raise RError
 pub fn Frame::project(Self, Array[Int32]) -> Value raise RError
 pub fn Frame::select(Self, Array[String]) -> Value raise RError
+
+pub struct FrameIndex {
+  rows : Int32
+  names : Array[String]
+  deferred_bytes : Int32
+  // private fields
+}
+pub fn FrameIndex::column_at(Self, Int32) -> Value raise RError
+pub fn FrameIndex::select(Self, Array[String]) -> Value raise RError
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Header {

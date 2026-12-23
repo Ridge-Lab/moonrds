@@ -39,9 +39,16 @@ fn apply(
   version : Int32,
   compressed : Bool,
 ) -> Bytes raise {
-  let h = @moonrds.header(input)
-  if h.workspace {
-    let entries = @moonrds.load(input)
+  if op == "select" {
+    let names : Array[String] = @json.from_json(@json.parse(args[:]))
+    return @moonrds.write(
+      @moonrds.index_frame(input).select(names),
+      version~,
+      gzip=compressed,
+    )
+  }
+  let (h, doc) = @moonrds.decode(input)
+  if doc is Workspace(entries) {
     match op {
       "rewrite" => @moonrds.save(entries, version~, gzip=compressed)
       "extract" => {
@@ -63,10 +70,10 @@ fn apply(
       _ => fail("expected inspect, rewrite or extract for RData")
     }
   } else {
-    let v = @moonrds.read(input)
+    guard doc is Single(v) else { fail("expected RDS") }
     match op {
       "rewrite" => @moonrds.write(v, version~, gzip=compressed)
-      "select" => {
+      "eager" => {
         let names : Array[String] = @json.from_json(@json.parse(args[:]))
         @moonrds.write(v.as_frame().select(names), version~, gzip=compressed)
       }
@@ -153,6 +160,29 @@ pub fn example() -> Bytes {
     @moonrds.write(frame)
   }
   make_sample() catch {
+    _ => b""
+  }
+}
+
+///|
+/// Fixed input for the JS benchmark. The last column is selected so
+/// both paths must traverse the whole stream and trailing metadata.
+#export_name("benchmark_data")
+pub fn benchmark_data() -> Bytes {
+  fn build() -> Bytes raise {
+    let fields = [
+      for j in 0..<8 => {
+        let a = @moonrds.value(
+          Doubles(
+            Array::makei(50000, fn(i) { Number((i * 8 + j).to_double() / 8.0) }),
+          ),
+        )
+        ("c" + j.to_string(), a)
+      }
+    ]
+    @moonrds.write(@moonrds.data_frame(fields), gzip=false)
+  }
+  build() catch {
     _ => b""
   }
 }

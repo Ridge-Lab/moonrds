@@ -12,7 +12,14 @@ pub struct Frame {
 ///|
 fn row_count(v : Value) -> Int32 raise RError {
   match v.data {
-    Integers([None, Some(n)]) => if n < 0 { -n } else { n }
+    Integers([None, Some(n)]) => {
+      guard n != -2147483648 else { raise Invalid("invalid row count") }
+      if n < 0 {
+        -n
+      } else {
+        n
+      }
+    }
     Integers(xs) => {
       let seen : Map[Int32, Bool] = Map([])
       for x in xs {
@@ -39,7 +46,7 @@ fn row_count(v : Value) -> Int32 raise RError {
 
 ///|
 fn Value::nrows(self : Value) -> Int32 raise RError {
-  guard !(self.data is Null) else { raise Invalid("NULL column") }
+  guard self.data.is_vector() else { raise Invalid("expected a vector column") }
   if self.inherits("factor") {
     ignore(self.as_factor())
   }
