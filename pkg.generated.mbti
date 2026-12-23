@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn array(Data, Array[Int32]) -> Value raise RError
+
 pub fn dates(Array[Real]) -> Value
 
 pub fn factor(Array[Int32?], Array[String?], ordered? : Bool) -> Value raise RError
@@ -15,6 +17,8 @@ pub fn header(Bytes, max? : Limits) -> Header raise RError
 pub fn limits() -> Limits
 
 pub fn load(Bytes, max? : Limits) -> Array[(String, Value)] raise RError
+
+pub fn matrix_rows(Data, Int32, Int32) -> Value raise RError
 
 pub fn read(Bytes, max? : Limits) -> Value raise RError
 
@@ -90,6 +94,9 @@ pub fn Value::as_factor(Self) -> Factor raise RError
 pub fn Value::attr(Self, String) -> Self?
 pub fn Value::inherits(Self, String) -> Bool
 pub fn Value::length(Self) -> Int32
+pub fn Value::offset(Self, Array[Int32]) -> Int32 raise RError
+pub fn Value::row_major(Self) -> Data raise RError
+pub fn Value::shape(Self) -> Array[Int32] raise RError
 
 // Type aliases
 
