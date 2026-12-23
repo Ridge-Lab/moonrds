@@ -78,6 +78,9 @@ fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
   if flags == 254 {
     return value(Null)
   }
+  if kind == 238 {
+    return self.altrep(depth + 1, flags)
+  }
   let width = match kind {
     10 | 13 | 16 | 19 => 4
     14 => 8
