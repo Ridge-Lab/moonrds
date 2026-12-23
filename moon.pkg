@@ -1,12 +1,9 @@
 import {
   "moonbitlang/core/compress/gzip",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/buffer",
 }
 
 options(
   "allow-experimental-packages": [ "moonbitlang/core/compress/gzip" ],
 )
-
-import {
-  "moonbitlang/core/buffer",
-} for "wbtest"

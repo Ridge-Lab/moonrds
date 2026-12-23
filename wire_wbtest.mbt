@@ -30,26 +30,3 @@ test "wire: mismatched, unsupported and over-budget headers" {
     is None,
   )
 }
-
-///|
-fn write_header(
-  buf : @buffer.Buffer,
-  version : Int32,
-  workspace : Bool,
-) -> Unit raise RError {
-  guard version == 2 || version == 3 else {
-    raise Invalid("version must be 2 or 3")
-  }
-  if workspace {
-    buf.write_bytesview(if version == 2 { b"RDX2\n" } else { b"RDX3\n" })
-  }
-  buf.write_bytesview(b"X\n")
-  buf.write_int_be(version)
-  // A non-R producer: do not invent an R installation version.
-  buf.write_int_be(0)
-  buf.write_int_be(if version == 2 { 0x020300 } else { 0x030500 })
-  if version == 3 {
-    buf.write_int_be(5)
-    buf.write_bytesview(b"UTF-8")
-  }
-}

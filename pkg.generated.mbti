@@ -14,7 +14,11 @@ pub fn load(Bytes, max? : Limits) -> Array[(String, Value)] raise RError
 
 pub fn read(Bytes, max? : Limits) -> Value raise RError
 
+pub fn save(Array[(String, Value)], version? : Int32, gzip? : Bool) -> Bytes raise RError
+
 pub fn value(Data, attrs? : Array[(String, Value)], object? : Bool) -> Value
+
+pub fn write(Value, version? : Int32, gzip? : Bool) -> Bytes raise RError
 
 // Errors
 #derive(@debug.Debug)
