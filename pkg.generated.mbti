@@ -8,6 +8,8 @@ import {
 // Values
 pub fn array(Data, Array[Int32]) -> Value raise RError
 
+pub fn data_frame(Array[(String, Value)], row_names? : Value) -> Value raise RError
+
 pub fn dates(Array[Real]) -> Value
 
 pub fn factor(Array[Int32?], Array[String?], ordered? : Bool) -> Value raise RError
@@ -61,6 +63,19 @@ pub struct Factor {
 pub fn Factor::labels(Self) -> Array[String?] raise RError
 
 #derive(Eq, @debug.Debug)
+pub struct Frame {
+  rows : Int32
+  names : Array[String]
+  columns : Array[Value]
+  row_names : Value
+  source : Value
+}
+pub fn Frame::column(Self, String) -> Value raise RError
+pub fn Frame::index(Self, String) -> Int32 raise RError
+pub fn Frame::project(Self, Array[Int32]) -> Value raise RError
+pub fn Frame::select(Self, Array[String]) -> Value raise RError
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Header {
   workspace : Bool
   compressed : Bool
@@ -91,6 +106,7 @@ pub(all) struct Value {
   object : Bool
 }
 pub fn Value::as_factor(Self) -> Factor raise RError
+pub fn Value::as_frame(Self) -> Frame raise RError
 pub fn Value::attr(Self, String) -> Self?
 pub fn Value::inherits(Self, String) -> Bool
 pub fn Value::length(Self) -> Int32
