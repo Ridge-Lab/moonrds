@@ -6,6 +6,10 @@ import {
 }
 
 // Values
+pub fn dates(Array[Real]) -> Value
+
+pub fn factor(Array[Int32?], Array[String?], ordered? : Bool) -> Value raise RError
+
 pub fn header(Bytes, max? : Limits) -> Header raise RError
 
 pub fn limits() -> Limits
@@ -15,6 +19,8 @@ pub fn load(Bytes, max? : Limits) -> Array[(String, Value)] raise RError
 pub fn read(Bytes, max? : Limits) -> Value raise RError
 
 pub fn save(Array[(String, Value)], version? : Int32, gzip? : Bool) -> Bytes raise RError
+
+pub fn timestamps(Array[Real], zone? : String) -> Value
 
 pub fn value(Data, attrs? : Array[(String, Value)], object? : Bool) -> Value
 
@@ -41,6 +47,14 @@ pub(all) enum Data {
   Raw(Bytes)
   List(Array[Value])
 }
+
+#derive(Eq, @debug.Debug)
+pub struct Factor {
+  levels : Array[String?]
+  codes : Array[Int32?]
+  ordered : Bool
+}
+pub fn Factor::labels(Self) -> Array[String?] raise RError
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Header {
@@ -72,7 +86,9 @@ pub(all) struct Value {
   attrs : Array[(String, Value)]
   object : Bool
 }
+pub fn Value::as_factor(Self) -> Factor raise RError
 pub fn Value::attr(Self, String) -> Self?
+pub fn Value::inherits(Self, String) -> Bool
 pub fn Value::length(Self) -> Int32
 
 // Type aliases
