@@ -61,7 +61,7 @@ pub fn index_frame(
   let (r, h) = Reader::begin(input, max)
   guard !h.workspace else { raise Invalid("expected RDS") }
   let flags = r.node(0)
-  guard (flags & 255) == 19 && (flags & 512) != 0 else {
+  guard flags == 531 || flags == 787 else {
     raise Invalid("expected attributed R list")
   }
   let n = r.count(r.word(), 4)

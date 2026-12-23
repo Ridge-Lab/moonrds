@@ -34,4 +34,6 @@ jobs:
         with:
           r-version: 'release'
       - if: matrix.target == 'js'
-        run: node tests/interop.mjs
+        run: |
+          node tests/interop.mjs
+          node tests/bench.mjs

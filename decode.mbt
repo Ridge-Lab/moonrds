@@ -50,6 +50,17 @@ fn Reader::text(self : Reader, depth : Int32) -> String? raise RError {
       (gp & 72) == 0 &&
       (self.encoding == "latin1" || self.encoding == "ISO-8859-1")
     )
+  if (gp & 72) == 0 &&
+    !latin &&
+    self.encoding != "" &&
+    self.encoding.to_lower() != "utf-8" &&
+    self.encoding.to_lower() != "utf8" {
+    for byte in raw {
+      if byte >= 128 {
+        raise Unsupported(self.pos - n, "native encoding " + self.encoding)
+      }
+    }
+  }
   for c in raw {
     if c == 0 {
       raise BadData(self.pos - n, "embedded NUL")
@@ -60,6 +71,17 @@ fn Reader::text(self : Reader, depth : Int32) -> String? raise RError {
   }
   if latin {
     let s = StringBuilder()
+    if (gp & 72) == 0 &&
+      !latin &&
+      self.encoding != "" &&
+      self.encoding.to_lower() != "utf-8" &&
+      self.encoding.to_lower() != "utf8" {
+      for byte in raw {
+        if byte >= 128 {
+          raise Unsupported(self.pos - n, "native encoding " + self.encoding)
+        }
+      }
+    }
     for c in raw {
       s.write_char(c.to_char())
     }
@@ -92,6 +114,12 @@ fn Reader::item(self : Reader, depth : Int32) -> Value raise RError {
   }
   if flags == 250 {
     return value(Environment(BaseNamespace))
+  }
+  guard flags >= 0 && flags < 2048 else {
+    raise Unsupported(self.pos - 4, "object with unsupported flags")
+  }
+  if (flags & 1024) != 0 {
+    raise Unsupported(self.pos - 4, "tagged object")
   }
   if kind == 6 {
     return self.call_body(flags, depth + 1)

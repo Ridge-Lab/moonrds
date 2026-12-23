@@ -27,6 +27,9 @@ fn Reader::symbol_body(
   guard self.text(depth + 1) is Some(name) && name != "" else {
     raise BadData(self.pos, "empty symbol")
   }
+  if @utf8.encode(name[:]).length() > 10000 {
+    raise Limit(self.pos, "symbol length")
+  }
   self.refs.push(name)
   name
 }

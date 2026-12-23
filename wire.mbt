@@ -77,7 +77,9 @@ fn Reader::begin(input : Bytes, max : Limits) -> (Reader, Header) raise RError {
   let compressed = input.length() >= 2 && input[0] == 0x1f && input[1] == 0x8b
   let data = if compressed {
     @gzip.decompress(input[:], max_output_bytes=max.bytes) catch {
-      _ => raise BadData(0, "corrupt gzip or decompressed byte limit exceeded")
+      @gzip.GzipError(@gzip.OutputLimitExceeded(..), _) =>
+        raise Limit(0, "decompressed bytes")
+      _ => raise BadData(0, "invalid gzip stream")
     }
   } else {
     input

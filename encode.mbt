@@ -21,7 +21,9 @@ fn Writer::text(self : Writer, s : String?) -> Unit raise RError {
 
 ///|
 fn Writer::symbol(self : Writer, name : String) -> Unit raise RError {
-  guard name != "" else { raise Invalid("empty symbol") }
+  guard name != "" && @utf8.encode(name[:]).length() <= 10000 else {
+    raise Invalid("symbol must be 1..10000 bytes")
+  }
   match self.refs.get(name) {
     Some(i) =>
       if i <= 0xffffff {
