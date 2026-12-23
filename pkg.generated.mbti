@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Ridge-Lab/moonrds"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn header(Bytes, max? : Limits) -> Header raise RError
+
+pub fn limits() -> Limits
+
+// Errors
+#derive(@debug.Debug)
+pub suberror RError {
+  BadData(Int32, String)
+  Unsupported(Int32, String)
+  Limit(Int32, String)
+  Invalid(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Header {
+  workspace : Bool
+  compressed : Bool
+  version : Int32
+  writer : Int32
+  minimum : Int32
+  encoding : String
+}
+
+#derive(@debug.Debug)
+pub(all) struct Limits {
+  bytes : Int32
+  elements : Int32
+  depth : Int32
+  nodes : Int32
+}
+
+// Type aliases
+
+// Traits
