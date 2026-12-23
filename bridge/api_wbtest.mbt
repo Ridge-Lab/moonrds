@@ -5,5 +5,10 @@ test "bridge exposes a plain JSON row count and labels" {
   let json = @json.parse(@utf8.decode(bytes[1:])[:])
   assert_true(json is { "rows": 3, "columns": [{ "name": "id", .. }, ..], .. })
   assert_true(process_r(example(), "select", "[\"missing\"]", 3, true)[0] == 1)
+  let out = process_r(example(), "positions", "[1,0]", 2, false)
+  assert_true(
+    out[0] == 0 &&
+    @moonrds.read(out[1:].to_owned()).as_frame().names == ["site", "id"],
+  )
   assert_true(process_r(b"bad", "rewrite", "", 3, true)[0] == 1)
 }

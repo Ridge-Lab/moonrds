@@ -1,0 +1,36 @@
+name: Publish workbench
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["MoonRDS"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  pages:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: hustcer/setup-moonbit@v1.26
+        with:
+          version: "1.0.0-rc1+3c0520448"
+          core-version: "1.0.0-rc1+3c0520448"
+      - run: moon build --target js --deny-warn
+      - run: node tools/site.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _build/site
+      - uses: actions/deploy-pages@v4
+        id: deploy

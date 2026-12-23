@@ -95,6 +95,10 @@ fn apply(
     guard doc is Single(v) else { fail("expected RDS") }
     match op {
       "rewrite" => @moonrds.write(v, version~, gzip=compressed)
+      "positions" => {
+        let indices : Array[Int32] = @json.from_json(@json.parse(args[:]))
+        @moonrds.write(v.as_frame().project(indices), version~, gzip=compressed)
+      }
       "eager" => {
         let names : Array[String] = @json.from_json(@json.parse(args[:]))
         @moonrds.write(v.as_frame().select(names), version~, gzip=compressed)

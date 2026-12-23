@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="mark.svg">
+<title>MoonRDS · R 数据工作台</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap bar"><div class="brand"><b>◒</b> MoonRDS</div><a href="https://github.com/Ridge-Lab/moonrds">GitHub ↗</a></div></header>
+<main class="wrap">
+<section class="intro">
+<div>
+<div class="tag">MOONBIT &nbsp; / &nbsp; R DATA EXCHANGE</div>
+<h1>查看 R 的统计数据</h1>
+<p>读取 RDS 或 RData，检查缺失值，提取需要的数据。文件只在当前浏览器处理。</p>
+</div>
+<div class="actions"><button id="reset">载入示例</button><button class="primary" id="open">打开本地文件</button><input type="file" accept=".rds,.RDS,.RData,.rdata,.rda,.Rda" id="picker" hidden></div>
+</section>
+<section id="zone">
+<div class="heading">
+<div><div class="tag" id="kind">读取中</div><h2 id="name">—</h2></div>
+<div class="metrics" id="metrics"></div>
+</div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<div class="footer">
+<div id="note" role="status"></div>
+<div class="actions"><label>输出 <select id="version"><option value="3">XDR v3</option><option value="2">XDR v2</option></select></label><label><input id="gzip" type="checkbox" checked> gzip</label>
+<button id="save" class="primary">导出 RDS</button></div></div>
+</section>
+<p class="error" id="error" role="alert"></p>
+<section class="help">
+<div><h3>在 R 中核对</h3><p>使用 <code>readRDS(file.choose())</code> 打开导出文件。示例中 <code>reading</code> 同时含有一个 NA 和一个 NaN，两者会分别计数。</p></div>
+<div><h3>输入范围</h3><p>支持原始或 gzip 压缩的 XDR v2 / v3 数据对象，默认上限 64 MiB。日期、时间按 R 中存储的天数和秒数展示。<a href="https://github.com/Ridge-Lab/moonrds#compatibility">查看兼容范围 ↗</a></p></div>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</html>
