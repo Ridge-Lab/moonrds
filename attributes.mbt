@@ -1,6 +1,33 @@
 ///|
-/// Only symbols can be shared in the data-only profile. The table is
-/// document-wide, including ALTREP descriptors and workspace bindings.
+/// Resolve a 1-based `REFSXP` reference from R's document-wide reference table.
+fn Reader::ref_target(self : Reader, code : Int32) -> RefTarget raise RError {
+  let packed = code.reinterpret_as_uint() >> 8
+  let index = if packed == 0 {
+    self.word()
+  } else {
+    packed.reinterpret_as_int()
+  }
+  guard index > 0 && index <= self.refs.length() else {
+    raise BadData(self.pos - 4, "unknown reference")
+  }
+  self.refs[index - 1]
+}
+
+///|
+fn Reader::resolve_ref(self : Reader, code : Int32) -> Value raise RError {
+  match self.ref_target(code) {
+    RefSymbol(name) => value(Symbol(name))
+    RefEnv(id) => value(EnvRef(id))
+    RefExtPtr(id) => value(ExternalPtrRef(id))
+    RefWeakRef(id) => value(WeakRefRef(id))
+    RefPackage(names) => value(Environment(Package(names)))
+    RefNamespace(names) => value(Environment(Namespace(names)))
+    RefPersist(names) => value(Environment(Persist(names)))
+  }
+}
+
+///|
+/// Read a symbol or symbol reference (`SYMSXP` / `REFSXP`).
 fn Reader::symbol(self : Reader, depth : Int32) -> String raise RError {
   self.symbol_body(self.node(depth), depth)
 }
@@ -12,16 +39,10 @@ fn Reader::symbol_body(
   depth : Int32,
 ) -> String raise RError {
   if (code & 255) == 255 {
-    let packed = code.reinterpret_as_uint() >> 8
-    let index = if packed == 0 {
-      self.word()
-    } else {
-      packed.reinterpret_as_int()
+    match self.ref_target(code) {
+      RefSymbol(name) => return name
+      _ => raise BadData(self.pos - 4, "expected symbol reference")
     }
-    guard index > 0 && index <= self.refs.length() else {
-      raise BadData(self.pos - 4, "unknown symbol reference")
-    }
-    return self.refs[index - 1]
   }
   guard code == 1 else { raise BadData(self.pos - 4, "expected symbol") }
   guard self.text(depth + 1) is Some(name) && name != "" else {
@@ -30,8 +51,24 @@ fn Reader::symbol_body(
   if @utf8.encode(name[:]).length() > 10000 {
     raise Limit(self.pos, "symbol length")
   }
-  self.refs.push(name)
+  self.refs.push(RefSymbol(name))
   name
+}
+
+///|
+/// Read R's `InStringVec` payload used by `PACKAGESXP`, `NAMESPACESXP`, and `PERSISTSXP`.
+fn Reader::string_vec(
+  self : Reader,
+  depth : Int32,
+) -> Array[String?] raise RError {
+  let placeholder = self.word()
+  guard placeholder == 0 else {
+    raise Unsupported(self.pos - 4, "named persistent string vector")
+  }
+  let n = self.read_length(4)
+  [
+    for _ in 0..<n => self.text(depth + 1)
+  ]
 }
 
 ///|

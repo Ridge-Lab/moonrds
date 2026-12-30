@@ -12,6 +12,7 @@ pub struct FrameIndex {
   priv slots : Array[Column]
   priv attrs : Array[(String, Value)]
   priv object : Bool
+  priv levels : Int32
   rows : Int32
   names : Array[String]
   deferred_bytes : Int32
@@ -20,8 +21,15 @@ pub struct FrameIndex {
 ///|
 fn Data::is_vector(self : Data) -> Bool {
   match self {
-    Null | Call(_, _) | Symbol(_) | Environment(_) => false
-    _ => true
+    Logicals(_)
+    | Integers(_)
+    | Doubles(_)
+    | Complex(_)
+    | Strings(_)
+    | Raw(_)
+    | List(_)
+    | Expression(_) => true
+    _ => false
   }
 }
 
@@ -43,7 +51,7 @@ fn Reader::scan(self : Reader) -> (Column, Int32) raise RError {
   }
   guard self.nodes > 0 else { raise Limit(start, "object count") }
   self.nodes -= 1
-  let n = self.count(self.word(), width)
+  let n = self.read_length(width)
   let span = n * width
   let offset = self.pos
   ignore(self.take(span))
@@ -61,10 +69,13 @@ pub fn index_frame(
   let (r, h) = Reader::begin(input, max)
   guard !h.workspace else { raise Invalid("expected RDS") }
   let flags = r.node(0)
-  guard flags == 531 || flags == 787 else {
+  guard is_valid_flags(flags) &&
+    (flags & 255) == 19 &&
+    (flags & 512) != 0 &&
+    (flags & 1024) == 0 else {
     raise Invalid("expected attributed R list")
   }
-  let n = r.count(r.word(), 4)
+  let n = r.read_length(4)
   let slots = []
   let mut deferred_bytes = 0
   for _ in 0..<n {
@@ -75,7 +86,8 @@ pub fn index_frame(
   let attrs = r.bindings(1)
   guard r.pos == r.data.length() else { raise BadData(r.pos, "trailing bytes") }
   let object = (flags & 256) != 0
-  let meta = value(List([]), attrs~, object~)
+  let levels = unpack_levels(flags)
+  let meta = value(List([]), attrs~, object~, levels~)
   guard meta.inherits("data.frame") &&
     meta.attr("names") is Some({ data: Strings(labels), .. }) &&
     labels.length() == n &&
@@ -93,7 +105,7 @@ pub fn index_frame(
     guard rows == count else { raise Invalid("length mismatch in \{name}") }
     names.push(name)
   }
-  { data: r.data, slots, rows, names, attrs, object, deferred_bytes, }
+  { data: r.data, slots, rows, names, attrs, object, levels, deferred_bytes, }
 }
 
 ///|
@@ -115,6 +127,7 @@ pub fn FrameIndex::column_at(
         nodes: 0,
         elements: 0,
         refs: [],
+        next_ref_obj: 1,
         encoding: "",
       }
       value(reader.body(kind, n, 1))
@@ -155,7 +168,7 @@ pub fn FrameIndex::select(
       p
     }
   })
-  let result = value(List(out), attrs~, object=self.object)
+  let result = value(List(out), attrs~, object=self.object, levels=self.levels)
   ignore(result.as_frame())
   result
 }

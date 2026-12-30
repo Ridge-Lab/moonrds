@@ -160,10 +160,16 @@ pub fn Value::profile(
       for i in 0..<preview.min(a.length()) {
         stats.show(a[i].to_hex())
       }
-    List(a) =>
+    List(a) | Expression(a) =>
       for i in 0..<preview.min(a.length()) {
         stats.show("[" + a[i].length().to_string() + "]")
       }
+    S4 => {
+      let slots = self.s4_slots()
+      for i in 0..<preview.min(slots.length()) {
+        stats.show("@" + slots[i].0)
+      }
+    }
     _ => ()
   }
   {

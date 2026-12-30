@@ -54,7 +54,9 @@ function show(bytes,filename) {
       x.onchange=()=>{if(frame) h.firstChild.firstChild.checked=choice().length===items.length;update()};
     }
     const cell=(v)=>element("td",v,row);
-    cell(item.name);cell(item.value.class.join(" / ")||item.value.storage);
+    cell(item.name);
+    const cls=item.value.class.join(" / ")||item.value.storage;
+    cell(item.value.s4 ? "S4 · "+cls : cls);
     if(meta.workspace){cell(format(item.value.length));return}
     const p=item.profile;
     cell(format(p.na));cell(format(p.nan));

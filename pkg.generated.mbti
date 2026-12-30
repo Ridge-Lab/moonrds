@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub const S4_OBJECT_MASK : Int32 = 16
+
 pub fn array(Data, Array[Int32]) -> Value raise RError
 
 pub fn data_frame(Array[(String, Value)], row_names? : Value) -> Value raise RError
@@ -26,13 +28,19 @@ pub fn load(Bytes, max? : Limits) -> Array[(String, Value)] raise RError
 
 pub fn matrix_rows(Data, Int32, Int32) -> Value raise RError
 
+pub fn pairlist(Array[(String?, Value)]) -> Value
+
 pub fn read(Bytes, max? : Limits) -> Value raise RError
+
+pub fn s4_object(String, Array[(String, Value)], package_name? : String?) -> Value raise RError
+
+pub fn s4_value(Data, String, Array[(String, Value)], package_name? : String?, extra_attrs? : Array[(String, Value)]) -> Value raise RError
 
 pub fn save(Array[(String, Value)], version? : Int32, gzip? : Bool) -> Bytes raise RError
 
 pub fn timestamps(Array[Real], zone? : String) -> Value
 
-pub fn value(Data, attrs? : Array[(String, Value)], object? : Bool) -> Value
+pub fn value(Data, attrs? : Array[(String, Value)], object? : Bool, levels? : Int32) -> Value
 
 pub fn write(Value, version? : Int32, gzip? : Bool) -> Bytes raise RError
 
@@ -47,6 +55,27 @@ pub suberror RError {
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) struct BcBody {
+  code : Value
+  consts : Array[BcConst]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BcConst {
+  BcItem(Int32, Value)
+  BcCode(BcBody)
+  BcLang(BcLang)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BcLang {
+  BcValue(Value)
+  BcRepRef(Int32)
+  BcRepDef(Int32, BcLang)
+  BcNode(Bool, Array[(String, Value)], Value, BcLang, BcLang)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Data {
   Null
   Symbol(String)
@@ -59,6 +88,24 @@ pub(all) enum Data {
   Strings(Array[String?])
   Raw(Bytes)
   List(Array[Value])
+  S4
+  Expression(Array[Value])
+  Pairlist(Array[PairItem], Value)
+  Dots(Array[PairItem], Value)
+  Closure(Value, Value, Value)
+  Promise(Value, Value, Value)
+  UserEnv(Int32, Bool, Value, Value, Value)
+  EnvRef(Int32)
+  Special(String)
+  Builtin(String)
+  Bytecode(Int32, BcBody)
+  ExternalPtr(Int32, Value, Value)
+  ExternalPtrRef(Int32)
+  WeakRef(Int32)
+  WeakRefRef(Int32)
+  MissingArg
+  UnboundValue
+  Altrep(Value, Value)
 }
 
 #derive(Eq, @debug.Debug)
@@ -73,6 +120,9 @@ pub(all) enum EnvMarker {
   Base
   Empty
   BaseNamespace
+  Package(Array[String?])
+  Namespace(Array[String?])
+  Persist(Array[String?])
 }
 
 #derive(Eq, @debug.Debug)
@@ -124,6 +174,15 @@ pub(all) struct Limits {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct PairItem {
+  tag : Value
+  car : Value
+  attrs : Array[(String, Value)]
+  object : Bool
+  levels : Int32
+}
+
+#derive(Eq, @debug.Debug)
 pub struct Profile {
   missing : Int32
   nan : Int32
@@ -140,20 +199,35 @@ pub(all) enum Real {
 }
 
 #derive(Eq, @debug.Debug)
+pub struct S4Object {
+  class_name : String
+  package_name : String?
+  slots : Array[(String, Value)]
+  base_data : Data?
+  source : Value
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Value {
   data : Data
   attrs : Array[(String, Value)]
   object : Bool
+  levels : Int32
 }
 pub fn Value::as_factor(Self) -> Factor raise RError
 pub fn Value::as_frame(Self) -> Frame raise RError
+pub fn Value::as_s4(Self) -> S4Object raise RError
 pub fn Value::attr(Self, String) -> Self?
 pub fn Value::inherits(Self, String) -> Bool
+pub fn Value::is_s4(Self) -> Bool
 pub fn Value::length(Self) -> Int32
 pub fn Value::offset(Self, Array[Int32]) -> Int32 raise RError
 pub fn Value::profile(Self, preview? : Int32) -> Profile raise RError
 pub fn Value::row_major(Self) -> Data raise RError
+pub fn Value::s4_class(Self) -> (String, String?)?
+pub fn Value::s4_slots(Self) -> Array[(String, Self)]
 pub fn Value::shape(Self) -> Array[Int32] raise RError
+pub fn Value::slot(Self, String) -> Self?
 
 // Type aliases
 

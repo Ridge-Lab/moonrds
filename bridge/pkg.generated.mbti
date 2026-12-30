@@ -6,6 +6,8 @@ pub fn benchmark_data() -> Bytes
 
 pub fn example() -> Bytes
 
+pub fn example_s4() -> Bytes
+
 pub fn process_r(Bytes, String, String, Int32, Bool) -> Bytes
 
 // Errors

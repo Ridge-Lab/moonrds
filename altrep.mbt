@@ -43,72 +43,72 @@ fn Reader::sequence(
 }
 
 ///|
-fn Reader::pair(self : Reader, depth : Int32) -> Unit raise RError {
-  guard self.node(depth) == 2 else {
-    raise BadData(self.pos - 4, "expected ALTREP pair")
-  }
-}
-
-///|
+/// Materialize known base R ALTREP encodings into ordinary vectors; preserve
+/// custom or non-base ALTREP descriptors losslessly as `Data::Altrep` so they
+/// round-trip back to R.
 fn Reader::altrep(
   self : Reader,
   depth : Int32,
   flags : Int32,
 ) -> Value raise RError {
-  self.pair(depth)
-  let cls = self.symbol(depth + 1)
-  self.pair(depth)
-  let namespace_name = self.symbol(depth + 1)
-  self.pair(depth)
-  let ty = self.item(depth + 1)
-  guard namespace_name == "base" &&
-    self.node(depth) == 254 &&
-    ty.data is Integers([Some(code)]) else {
-    raise Unsupported(self.pos, "non-base or malformed ALTREP")
-  }
-  let data : Data = match (cls, code) {
-    ("compact_intseq", 13) | ("compact_realseq", 14) =>
-      self.sequence(self.item(depth + 1).data, code == 13)
-    ("deferred_string", 16) => {
-      self.pair(depth)
-      let source = self.item(depth + 1)
-      let state = self.item(depth + 1)
-      guard state.data is Integers([Some(0)]) && source.data is Integers(nums) else {
-        raise Unsupported(
-          self.pos,
-          "deferred string conversion requires R formatting",
-        )
-      }
-      guard nums.length() <= self.elements else {
-        raise Limit(self.pos, "deferred strings")
-      }
-      self.elements -= nums.length()
-      Strings(nums.map(fn(x) { x.map(fn(i) { i.to_string() }) }))
-    }
-    ("wrap_real", 14)
-    | ("wrap_integer", 13)
-    | ("wrap_string", 16)
-    | ("wrap_logical", 10)
-    | ("wrap_complex", 15)
-    | ("wrap_raw", 24) => {
-      self.pair(depth)
-      let body = self.item(depth + 1)
-      let info = self.item(depth + 1)
-      guard info.data is Integers(_) else {
-        raise BadData(self.pos, "wrapper state")
-      }
-      match (code, body.data) {
-        (14, Doubles(_))
-        | (13, Integers(_))
-        | (16, Strings(_))
-        | (10, Logicals(_))
-        | (15, Complex(_))
-        | (24, Raw(_)) => body.data
-        _ => raise BadData(self.pos, "wrapper type mismatch")
-      }
-    }
-    _ => raise Unsupported(self.pos, "ALTREP class \{cls}")
-  }
+  let info = self.item(depth)
+  let state = self.item(depth)
   let attrs = self.bindings(depth)
-  value(data, attrs~, object=(flags & 256) != 0)
+  let object = (flags & 256) != 0
+  let levels = unpack_levels(flags)
+  let base_spec : (String, Int32)? = match info.data {
+    Pairlist(
+      [
+        { car: { data: Symbol(cls), .. }, .. },
+        { car: { data: Symbol("base"), .. }, .. },
+        { car: { data: Integers([Some(code)]), .. }, .. },
+      ],
+      { data: Null, .. },
+    ) => Some((cls, code))
+    _ => None
+  }
+  let data : Data = match base_spec {
+    Some(("compact_intseq", 13)) => self.sequence(state.data, true)
+    Some(("compact_realseq", 14)) => self.sequence(state.data, false)
+    Some(("deferred_string", 16)) =>
+      match state.data {
+        Pairlist(
+          [{ car: { data: Integers(nums), .. }, .. }],
+          { data: Integers([Some(0)]), .. },
+        ) => {
+          guard nums.length() <= self.elements else {
+            raise Limit(self.pos, "deferred strings")
+          }
+          self.elements -= nums.length()
+          Strings(nums.map(fn(x) { x.map(fn(i) { i.to_string() }) }))
+        }
+        _ => Altrep(info, state)
+      }
+    Some(
+      (
+        "wrap_real"
+        | "wrap_integer"
+        | "wrap_string"
+        | "wrap_logical"
+        | "wrap_complex"
+        | "wrap_raw",
+        code,
+      ),
+    ) =>
+      match state.data {
+        Pairlist([{ car: body, .. }], { data: Integers(_), .. }) =>
+          match (code, body.data) {
+            (14, Doubles(_))
+            | (13, Integers(_))
+            | (16, Strings(_))
+            | (10, Logicals(_))
+            | (15, Complex(_))
+            | (24, Raw(_)) => body.data
+            _ => raise BadData(self.pos, "wrapper type mismatch")
+          }
+        _ => raise BadData(self.pos, "wrapper state")
+      }
+    _ => Altrep(info, state)
+  }
+  value(data, attrs~, object~, levels~)
 }

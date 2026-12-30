@@ -12,14 +12,40 @@ fn summary(v : @moonrds.Value) -> Json {
     Strings(_) => "character"
     Raw(_) => "raw"
     List(_) => "list"
+    S4 => "S4"
+    Expression(_) => "expression"
+    Pairlist(_, _) => "pairlist"
+    Dots(_, _) => "..."
+    Closure(_, _, _) => "closure"
+    Promise(_, _, _) => "promise"
+    UserEnv(_, _, _, _, _) => "environment"
+    EnvRef(_) => "environment ref"
+    Special(_) => "special"
+    Builtin(_) => "builtin"
+    Bytecode(_, _) => "bytecode"
+    ExternalPtr(_, _, _) => "externalptr"
+    ExternalPtrRef(_) => "externalptr ref"
+    WeakRef(_) => "weakref"
+    WeakRefRef(_) => "weakref ref"
+    MissingArg => "missing"
+    UnboundValue => "unbound"
+    Altrep(_, _) => "altrep"
   }
   let cls = match v.attr("class") {
     Some({ data: Strings(xs), .. }) => xs
     _ => []
   }
+  let is_s4 = v.is_s4()
+  let slots : Array[String] = if is_s4 {
+    v.s4_slots().map(fn(p) { p.0 })
+  } else {
+    []
+  }
   {
     "storage": @json.to_json(kind),
     "length": @json.to_json(v.length()),
+    "s4": @json.to_json(is_s4),
+    "slots": @json.to_json(slots),
     "class": @json.to_json(
       cls.map(fn(x) {
         match x {
@@ -188,6 +214,33 @@ pub fn example() -> Bytes {
     @moonrds.write(frame)
   }
   make_sample() catch {
+    _ => b""
+  }
+}
+
+///|
+/// S4 objects built entirely in MoonBit (pure S4SXP + S4 extending numeric)
+/// for verification in an independent R session.
+#export_name("example_s4")
+pub fn example_s4() -> Bytes {
+  fn make_s4_sample() -> Bytes raise {
+    let pure = @moonrds.s4_object(
+      "MoonSample",
+      [
+        ("id", @moonrds.value(Integers([Some(1), Some(2), None]))),
+        ("label", @moonrds.value(Strings([Some("alpha"), Some("β")]))),
+      ],
+      package_name=Some(".GlobalEnv"),
+    )
+    let measured = @moonrds.s4_value(
+      Doubles([Number(12.5), Missing, Number(18.0)]),
+      "MoonMeasured",
+      [("unit", @moonrds.value(Strings([Some("degC")])))],
+      package_name=Some(".GlobalEnv"),
+    )
+    @moonrds.write(@moonrds.value(List([pure, measured])))
+  }
+  make_s4_sample() catch {
     _ => b""
   }
 }

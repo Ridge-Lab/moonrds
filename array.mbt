@@ -58,15 +58,15 @@ pub fn array(data : Data, dims : Array[Int32]) -> Value raise RError {
 ///|
 fn Data::gather(self : Data, positions : Array[Int32]) -> Data raise RError {
   match self {
-    Null | Symbol(_) | Environment(_) | Call(_, _) =>
-      raise Invalid("cannot index non-vector data")
     Doubles(xs) => Doubles(positions.map(fn(i) { xs[i] }))
     Integers(xs) => Integers(positions.map(fn(i) { xs[i] }))
     Logicals(xs) => Logicals(positions.map(fn(i) { xs[i] }))
     Complex(xs) => Complex(positions.map(fn(i) { xs[i] }))
     Strings(xs) => Strings(positions.map(fn(i) { xs[i] }))
     List(xs) => List(positions.map(fn(i) { xs[i] }))
+    Expression(xs) => Expression(positions.map(fn(i) { xs[i] }))
     Raw(xs) => Raw(Bytes::from_array(positions.map(fn(i) { xs[i] })))
+    _ => raise Invalid("cannot index non-vector data")
   }
 }
 

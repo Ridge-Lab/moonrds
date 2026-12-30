@@ -35,14 +35,56 @@ pub(all) struct Header {
 }
 
 ///|
+/// Entries tracked in R's document-wide 1-based `REFSXP` reference table.
+priv enum RefTarget {
+  RefSymbol(String)
+  RefEnv(Int32)
+  RefExtPtr(Int32)
+  RefWeakRef(Int32)
+  RefPackage(Array[String?])
+  RefNamespace(Array[String?])
+  RefPersist(Array[String?])
+}
+
+///|
 priv struct Reader {
   data : Bytes
   mut pos : Int32
   mut encoding : String
   mut elements : Int32
   mut nodes : Int32
-  refs : Array[String]
+  refs : Array[RefTarget]
+  mut next_ref_obj : Int32
   depth : Int32
+}
+
+///|
+fn is_valid_flags(flags : Int32) -> Bool {
+  (flags.reinterpret_as_uint() & 0xF0000800U) == 0U
+}
+
+///|
+fn unpack_levels(flags : Int32) -> Int32 {
+  ((flags.reinterpret_as_uint() >> 12) & 0xFFFFU).reinterpret_as_int()
+}
+
+///|
+fn pack_flags(
+  kind : Int32,
+  levels : Int32,
+  object : Bool,
+  has_attr : Bool,
+  has_tag : Bool,
+) -> Int32 raise RError {
+  guard levels >= 0 && levels <= 0xFFFF else {
+    raise Invalid("levels must be 0..65535")
+  }
+  let u = (kind & 255).reinterpret_as_uint() |
+    (levels.reinterpret_as_uint() << 12) |
+    (if object { 256U } else { 0U }) |
+    (if has_attr { 512U } else { 0U }) |
+    (if has_tag { 1024U } else { 0U })
+  u.reinterpret_as_int()
 }
 
 ///|
@@ -91,6 +133,7 @@ fn Reader::begin(input : Bytes, max : Limits) -> (Reader, Header) raise RError {
     elements: max.elements,
     nodes: max.nodes,
     refs: [],
+    next_ref_obj: 1,
     encoding: "",
   }
   let workspace = data.length() > 0 && data[0] == b'R'
