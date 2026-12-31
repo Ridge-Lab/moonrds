@@ -11,7 +11,7 @@ MoonRDS is a pure MoonBit R XDR v2/v3 serialization library for exchanging stati
 
 Open the [workbench](https://ridge-lab.github.io/moonrds/), uncheck **id**, then export. Reopen the result in the browser or run `d <- readRDS(file.choose())` in R. Expect four columns, an ordered factor and distinct missing and NaN readings. Processing happens inside your browser. You can also serve the built site locally.
 
-Install the [MoonBit toolchain](https://www.moonbitlang.com/download/). CI pins `moonc 1.0.0-rc1+3c0520448` with the matching core library. A second JS lane follows the latest SDK. Use Node 24 for the CLI. From a fresh checkout:
+Install the [MoonBit toolchain](https://www.moonbitlang.com/download/) (`moonc >= 1.0.0-rc3`). CI tracks the latest MoonBit SDK (`>= 1.0.0-rc3`) across JS, Wasm, Wasm GC and Linux Native in both debug and release modes. Use Node 24 for the CLI. From a fresh checkout:
 
 ```sh
 git clone https://github.com/Ridge-Lab/moonrds
@@ -128,7 +128,7 @@ node tests/interop.mjs
 node tests/bench.mjs
 ```
 
-CI checks the interface diff using pinned `1.0.0-rc1+3c0520448`. The interoperability harness requires `Rscript` on PATH, with base R (`datasets`, `methods`, `compiler`). [CI](.github/workflows/ci.yml) checks, builds, tests and runs the demo on JS, Wasm, Wasm GC and Linux Native. The CLI and workbench use the JS build. The core gzip module is experimental and explicitly acknowledged in `moon.pkg`.
+CI checks formatting (`moon fmt --check`), generated `.mbti` interface snapshots (`moon info`), debug and release tests across JS, Wasm, Wasm GC and Linux Native on the latest MoonBit toolchain (`moonc >= 1.0.0-rc3`). The interoperability harness requires `Rscript` on PATH, with base R (`datasets`, `methods`, `compiler`). [CI](.github/workflows/ci.yml) checks, builds, tests and runs the demo on JS, Wasm, Wasm GC and Linux Native. The CLI and workbench use the JS build. The core gzip module is experimental and explicitly acknowledged in `moon.pkg`.
 
 - [tests/oracle.R](tests/oracle.R) creates inputs directly with R, then R reads the MoonBit outputs. Twenty-eight object categories (56 bidirectional XDR v2 ↔ v3 round trips, including pure `S4SXP`, S4 extending `numeric`/`list`/`integer` ALTREP/`environment`, closures, `compiler::cmpfun` bytecode, shared/cyclic and locked user environments, expressions, pairlists, primitives and namespaces), two RData workspaces containing S4 objects, three projections, extraction, and independent MoonBit-built data frames and S4 objects are verified with `identical()` and `isS4()`.
 - [s4_test.mbt](s4_test.mbt) and [xdr_compat_test.mbt](xdr_compat_test.mbt) verify exact XDR v2/v3 header words (`0x00010319` for `S4SXP`, `0x0001030e` for S4 `numeric`), S4 slot APIs, bytecode repetition tables (`BCREPDEF`/`BCREPREF`), cyclic environment references, external pointers, weak references, custom ALTREP preservation and 64-bit long-vector length budgets.

@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pages:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -25,8 +25,8 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: hustcer/setup-moonbit@v1.26
         with:
-          version: "1.0.0-rc1+3c0520448"
-          core-version: "1.0.0-rc1+3c0520448"
+          version: latest
+          core-version: latest
       - run: moon build --target js --deny-warn
       - run: node tools/site.mjs
       - uses: actions/upload-pages-artifact@v3
